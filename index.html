@@ -636,10 +636,17 @@ window.__SPRITES__={"eevee":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAA
     });
   }
 
-  // phonetic hints so isolated chunks sound right-ish
+  // Phonetic hints so isolated chunks are spoken as SOUNDS, not letter names
+  // (bare "s" → "ess", "ch" → "see-aitch" — wrong for blending). Continuants
+  // get drawn-out spellings (sss/mmm); stops get a minimal schwa (buh/tuh) —
+  // imperfect but the closest browser TTS allows. Every chunk used in LEVELS
+  // must have an entry, or TTS falls back to letter names.
   const PHONEME = {
-    a: 'ah', e: 'eh', i: 'ih', o: 'oh', u: 'uh',
-    sh: 'shh', ch: 'ch', th: 'th', ck: 'k', ng: 'ng', wh: 'wh', ll: 'l',
+    a: 'ah', e: 'eh', i: 'ih', o: 'aw', u: 'uh',
+    b: 'buh', c: 'kuh', d: 'duh', f: 'fff', g: 'guh', h: 'huh', j: 'juh',
+    k: 'kuh', l: 'lll', m: 'mmm', n: 'nnn', p: 'puh', r: 'rrr', s: 'sss',
+    t: 'tuh', v: 'vvv', w: 'wuh', y: 'yuh', z: 'zzz',
+    sh: 'shh', ch: 'chuh', th: 'thuh', ck: 'kuh', ng: 'ing', wh: 'wuh', ll: 'lll',
     ee: 'ee', ai: 'ay', oa: 'oh',
   };
   function chunkSound(t) { return PHONEME[t] != null ? PHONEME[t] : t; }
@@ -2185,7 +2192,7 @@ Object.assign(window, {
    ========================================================================= */
 const { useState: useA, useEffect: useAE, useMemo: useAM } = React;
 
-const PROG_KEY = 'ciel.progress.v1';
+const PROG_KEY = 'ciel.progress.v2'; // v1 carried a pre-filled demo seed; bumping the key discards it
 
 // Tweakable defaults (font / color-coding / accent / motion). Persisted by host.
 const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
@@ -2204,20 +2211,11 @@ const FONT_STACKS = {
   fredoka: "'Fredoka',sans-serif",
 };
 
-// Demo seed so the journey, "done/current/locked" states, and a partly-filled
-// trophy case are all visible at first open. Real first-run = empty (Tweaks ▸
-// Start fresh). Mastery counts are saved per "level|word".
-function demoSeed() {
-  const m = {};
-  const L = window.GAME.LEVELS;
-  [1, 2, 3].forEach(n => L[n - 1].words.forEach(w => { m[n + '|' + w.w] = 2; }));
-  L[3].words.slice(0, 3).forEach(w => { m['4|' + w.w] = 2; });
-  L[3].words.slice(3, 5).forEach(w => { m['4|' + w.w] = 1; });
-  return { mastery: m, completedLevels: [1, 2, 3], earned: ['eevee', 'vaporeon', 'jolteon'] };
-}
+// First run starts empty — level 1, no badges. (Reviewers can fake progress
+// via Tweaks ▸ Demo progress.) Mastery counts are saved per "level|word".
 function loadProgress() {
   try { const s = JSON.parse(localStorage.getItem(PROG_KEY)); if (s && s.mastery) return s; } catch (e) {}
-  return demoSeed();
+  return { mastery: {}, completedLevels: [], earned: [] };
 }
 
 function App() {
@@ -2269,7 +2267,15 @@ function App() {
 
   // demo controls
   const doReset = () => { setProgress({ mastery: {}, completedLevels: [], earned: [] }); setActiveLevel(null); setReward(null); setTab('play'); };
-  const doDemo = () => { setProgress(demoSeed()); setActiveLevel(null); setReward(null); setTab('play'); };
+  const doDemo = () => {
+    const m = {};
+    const L = window.GAME.LEVELS;
+    [1, 2, 3].forEach(n => L[n - 1].words.forEach(w => { m[n + '|' + w.w] = 2; }));
+    L[3].words.slice(0, 3).forEach(w => { m['4|' + w.w] = 2; });
+    L[3].words.slice(3, 5).forEach(w => { m['4|' + w.w] = 1; });
+    setProgress({ mastery: m, completedLevels: [1, 2, 3], earned: ['eevee', 'vaporeon', 'jolteon'] });
+    setActiveLevel(null); setReward(null); setTab('play');
+  };
   const doUnlock = () => {
     const m = {}; window.GAME.LEVELS.forEach(l => l.words.forEach(w => m[l.n + '|' + w.w] = 2));
     setProgress({ mastery: m, completedLevels: window.GAME.LEVELS.map(l => l.n), earned: window.GAME.EEVEES.map(e => e.id) });
