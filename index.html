@@ -55,6 +55,15 @@ img { -webkit-user-drag:none; user-select:none; }
   position:relative; background:linear-gradient(180deg,var(--cream),var(--peach));
   box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); }
 
+/* ---- fullscreen / installed-app: fill the real device, drop the mockup --- */
+body.fill { background:var(--cream); }
+body.fill #stage { background:none; }
+body.fill #frame { padding:0; border-radius:0; background:none; box-shadow:none;
+  transform:none !important; }
+body.fill #frame::after { display:none; }
+body.fill #screen { width:100vw; height:100vh; height:100dvh;
+  border-radius:0; box-shadow:none; }
+
 /* ---- app shell -------------------------------------------------------- */
 .app { position:absolute; inset:0; display:flex; flex-direction:column;
   background:
@@ -363,7 +372,10 @@ img { -webkit-user-drag:none; user-select:none; }
 </head><body>
 <div id="stage"><div id="frame"><div id="screen"><div id="root"></div></div></div></div>
 <script>
-(function(){var FW=744+44,FH=1133+44;function fit(){var s=Math.min(innerWidth/FW,innerHeight/FH)*0.98;document.getElementById('frame').style.transform='scale('+s+')';}addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();})();
+(function(){var FW=744+44,FH=1133+44;
+function fillMode(){return (matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone||(matchMedia('(pointer: coarse)').matches&&innerHeight>=innerWidth));}
+function fit(){if(fillMode()){document.body.classList.add('fill');document.getElementById('frame').style.transform='';return;}document.body.classList.remove('fill');var s=Math.min(innerWidth/FW,innerHeight/FH)*0.98;document.getElementById('frame').style.transform='scale('+s+')';}
+addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();})();
 </script>
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
